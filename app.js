@@ -27,14 +27,6 @@
   let selectedRecordIds = new Set();
   let modalActiveRecordId = null;
 
-  let supabaseClient = null;
-  let isDbConnected = false;
-  let dbTables = {
-    kontraktor: "kontraktor_paksi",
-    industri: "industri_paksi",
-    rekodSisa: "rekod_sisa_industri"
-  };
-
   // DOM References
   const navLinks = document.querySelectorAll(".nav-link[data-view]");
   const navBorangBtn = document.getElementById("nav-borang-btn");
@@ -428,149 +420,6 @@
     applyTheme(saved);
   }
 
-  // ==================== SUPABASE INTEGRATION ====================
-  function kontraktorToDb(k) {
-    return {
-      id: k.id,
-      nama_kontraktor: k.namaKontraktor,
-      alamat: k.alamat,
-      seksyen: k.seksyen,
-      tarikh_lantikan_paksi: k.tarikhLantikan,
-      sijil_nama: k.sijilNama || "",
-      sijil_data: k.sijilData || "",
-      no_pendaftaran_fail: k.noPendaftaranFail,
-      no_lesen_industri: k.noLesenIndustri,
-      no_lesen_buang_sampah: k.noLesenBuangSampah,
-      no_ssm: k.noSSM,
-      bil_lori: k.bilLori,
-      no_plat_lori: k.noPlatLori || [],
-      nama_pegawai: k.namaPegawai,
-      no_telefon_pegawai: k.noTelefonPegawai,
-      bil_kilang: k.bilKilang
-    };
-  }
-
-  function kontraktorFromDb(r) {
-    return {
-      id: r.id,
-      namaKontraktor: r.nama_kontraktor,
-      alamat: r.alamat,
-      seksyen: r.seksyen,
-      tarikhLantikan: r.tarikh_lantikan_paksi,
-      sijilNama: r.sijil_nama || "",
-      sijilData: r.sijil_data || "",
-      noPendaftaranFail: r.no_pendaftaran_fail,
-      noLesenIndustri: r.no_lesen_industri,
-      noLesenBuangSampah: r.no_lesen_buang_sampah,
-      noSSM: r.no_ssm,
-      bilLori: Number(r.bil_lori) || 0,
-      noPlatLori: Array.isArray(r.no_plat_lori) ? r.no_plat_lori : [],
-      namaPegawai: r.nama_pegawai,
-      noTelefonPegawai: r.no_telefon_pegawai,
-      bilKilang: Number(r.bil_kilang) || 0,
-      createdAt: r.created_at || ""
-    };
-  }
-
-  function industriToDb(i) {
-    return {
-      id: i.id,
-      nama_industri: i.namaIndustri,
-      alamat: i.alamat,
-      seksyen: i.seksyen,
-      tarikh_pelaporan: i.tarikhPelaporan,
-      jenis_perniagaan: i.jenisPerniagaan,
-      kontraktor_id: i.kontraktorId
-    };
-  }
-
-  function industriFromDb(r) {
-    return {
-      id: r.id,
-      namaIndustri: r.nama_industri,
-      alamat: r.alamat,
-      seksyen: r.seksyen,
-      tarikhPelaporan: r.tarikh_pelaporan,
-      jenisPerniagaan: r.jenis_perniagaan,
-      kontraktorId: r.kontraktor_id,
-      createdAt: r.created_at || ""
-    };
-  }
-
-  function sisaToDb(s) {
-    return {
-      id: s.id,
-      kontraktor_id: s.kontraktorId,
-      industri_id: s.industriId,
-      seksyen: s.seksyen,
-      tarikh_laporan: s.tarikhLaporan,
-      jenis_sisa: s.jenisSisa,
-      jenis_sisa_lain: s.jenisSisaLain || "",
-      kuantiti_tan: s.kuantitiTan,
-      kekerapan_kutipan: s.kekerapanKutipan,
-      nama_tapak_pelupusan: s.namaTapakPelupusan,
-      alamat_tapak_pelupusan: s.alamatTapakPelupusan,
-      resit_list: s.resitList || [],
-      catatan: s.catatan || ""
-    };
-  }
-
-  function sisaFromDb(r) {
-    return {
-      id: r.id,
-      kontraktorId: r.kontraktor_id,
-      industriId: r.industri_id,
-      seksyen: r.seksyen,
-      tarikhLaporan: r.tarikh_laporan,
-      jenisSisa: r.jenis_sisa,
-      jenisSisaLain: r.jenis_sisa_lain || "",
-      kuantitiTan: Number(r.kuantiti_tan) || 0,
-      kekerapanKutipan: r.kekerapan_kutipan,
-      namaTapakPelupusan: r.nama_tapak_pelupusan,
-      alamatTapakPelupusan: r.alamat_tapak_pelupusan,
-      resitList: Array.isArray(r.resit_list) ? r.resit_list : [],
-      catatan: r.catatan || "",
-      createdAt: r.created_at || ""
-    };
-  }
-
-  async function initSupabase() {
-    const cfg = window.ISISA_SUPABASE_CONFIG || {};
-    const url = (cfg.url || "").trim();
-    const anonKey = (cfg.anonKey || "").trim();
-    if (cfg.tables) dbTables = { ...dbTables, ...cfg.tables };
-
-    if (!url || !anonKey || !window.supabase) {
-      isDbConnected = false;
-      return;
-    }
-
-    try {
-      supabaseClient = window.supabase.createClient(url, anonKey);
-      const [kRes, iRes, sRes] = await Promise.all([
-        supabaseClient.from(dbTables.kontraktor).select("*").order("created_at", { ascending: false }),
-        supabaseClient.from(dbTables.industri).select("*").order("created_at", { ascending: false }),
-        supabaseClient.from(dbTables.rekodSisa).select("*").order("created_at", { ascending: false })
-      ]);
-
-      if (kRes.error || iRes.error || sRes.error) {
-        throw kRes.error || iRes.error || sRes.error;
-      }
-
-      kontraktorList = (kRes.data || []).map(kontraktorFromDb);
-      industriList = (iRes.data || []).map(industriFromDb);
-      rekodSisaList = (sRes.data || []).map(sisaFromDb);
-      isDbConnected = true;
-
-      populateActiveContractorPicker();
-      populateFormKontraktorPicker();
-      refreshAllViews();
-    } catch (err) {
-      isDbConnected = false;
-      console.warn("Mod tempatan digunakan:", err?.message || err);
-    }
-  }
-
   // ==================== DASHBOARD (INTERAKTIF) ====================
   function renderDashboard() {
     const visK = getVisibleKontraktor();
@@ -934,23 +783,6 @@
     submitFormBtn.textContent = "Menyimpan...";
 
     try {
-      if (isDbConnected && supabaseClient) {
-        const { error: kErr } = await supabaseClient
-          .from(dbTables.kontraktor)
-          .upsert([kontraktorToDb(kontraktorObj)], { onConflict: "id" });
-        if (kErr) throw kErr;
-
-        const { error: iErr } = await supabaseClient
-          .from(dbTables.industri)
-          .upsert([industriToDb(industriObj)], { onConflict: "id" });
-        if (iErr) throw iErr;
-
-        const { error: sErr } = await supabaseClient
-          .from(dbTables.rekodSisa)
-          .upsert([sisaToDb(sisaObj)], { onConflict: "id" });
-        if (sErr) throw sErr;
-      }
-
       // Kemas kini senarai tempatan
       const kIdx = kontraktorList.findIndex((k) => k.id === kontraktorId);
       if (kIdx !== -1) kontraktorList[kIdx] = kontraktorObj;
@@ -968,11 +800,9 @@
         activeContractorId = kontraktorId;
       }
 
-      if (!isDbConnected) {
-        saveLocal(LS_KEYS.kontraktor, kontraktorList);
-        saveLocal(LS_KEYS.industri, industriList);
-        saveLocal(LS_KEYS.rekodSisa, rekodSisaList);
-      }
+      saveLocal(LS_KEYS.kontraktor, kontraktorList);
+      saveLocal(LS_KEYS.industri, industriList);
+      saveLocal(LS_KEYS.rekodSisa, rekodSisaList);
 
       showToast(
         editingSisaId
@@ -1685,14 +1515,10 @@
     } else if (rAction === "delete") {
       if (!confirm(`Adakah anda pasti mahu memadam laporan ${id}?`)) return;
       try {
-        if (isDbConnected && supabaseClient) {
-          const { error } = await supabaseClient.from(dbTables.rekodSisa).delete().eq("id", id);
-          if (error) throw error;
-        }
         rekodSisaList = rekodSisaList.filter((r) => r.id !== id);
         selectedRecordIds.delete(id);
         updateMultiReceiptBtn();
-        if (!isDbConnected) saveLocal(LS_KEYS.rekodSisa, rekodSisaList);
+        saveLocal(LS_KEYS.rekodSisa, rekodSisaList);
         refreshAllViews();
         showToast(`Rekod ${id} telah dipadam.`);
       } catch (err) {
@@ -1720,5 +1546,4 @@
   populateSeksyenDropdowns();
   applyRoleUI();
   resetUnifiedForm();
-  initSupabase();
 })();
